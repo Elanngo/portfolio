@@ -88,9 +88,9 @@
                 ];
 
     let socialLinks = [
-        { href: "mailto:elanngo@disroot.org", ariaLabel: "Email", icon: "/logos/gmail.png" , tooltip :"Mail"},
+        { href: "mailto:elanngo.work@gmail.com", ariaLabel: "Email", icon: "/logos/gmail.png" , tooltip :"Mail"},
         { href: "https://www.linkedin.com/in/elanngomadheswaran/", ariaLabel: "LinkedIn", icon: "/logos/linkedin.png" , tooltip:"LinkedIn" },
-        { href: "https://github.com/elanngo-madheswaran", ariaLabel: "GitHub", icon: "/logos/github.png", tooltip:"Github" }
+        { href: "https://github.com/elanngo", ariaLabel: "GitHub", icon: "/logos/github.png", tooltip:"Github" }
     ];
 
     function toggleDarkMode() {
@@ -205,7 +205,7 @@ function handleFormEnhance() {
                     <h3 class="dark:text-white text-green-900 font-bold text-3xl m-5">Contact Me</h3>
                     <form method="POST" use:enhance={handleFormEnhance()} class="flex flex-col bg-green-700 dark:bg-green-950 p-6 rounded-lg shadow text-white md:w-3/4 w-full self-center">
                         {#if form?.error}
-                            <p class="text-red-400 mb-3">I am expirencing few issues, Please try again later or email directly through <a href="mailto:elanngo@disroot.org" class="text-blue-400">elanngo@disroot.org</a></p>
+                            <p class="text-red-400 mb-3">I am expirencing few issues, Please try again later or email directly through <a href="mailto:elanngo.work@gmail.com" class="text-blue-400">elanngo.work@gmail.com</a></p>
                         {/if}
                         {#if form?.success}
                             <p class="text-green-300 mb-3">Mail Sent Successfully , I will contact you within 48 hours.</p>
