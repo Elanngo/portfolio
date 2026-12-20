@@ -164,7 +164,7 @@ The main problem here is for the players playing in mobile it is not possible fo
 
 Others are some util functions and html markup which can be found in the project link below:
 
-[Minesweeper github project](https://github.com/Elanngo-Madheswaran/minesweeper)
+[Minesweeper github project](https://github.com/Elanngo/minesweeper)
 
 Live demo : [Minesweeper](https://mines-elanngo.vercel.app/)
 

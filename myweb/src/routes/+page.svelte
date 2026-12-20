@@ -89,7 +89,7 @@
 
     let socialLinks = [
         { href: "mailto:elanngo.work@gmail.com", ariaLabel: "Email", icon: "/logos/gmail.png" , tooltip :"Mail"},
-        { href: "https://www.linkedin.com/in/elanngomadheswaran/", ariaLabel: "LinkedIn", icon: "/logos/linkedin.png" , tooltip:"LinkedIn" },
+        { href: "https://www.linkedin.com/in/elanngo", ariaLabel: "LinkedIn", icon: "/logos/linkedin.png" , tooltip:"LinkedIn" },
         { href: "https://github.com/elanngo", ariaLabel: "GitHub", icon: "/logos/github.png", tooltip:"Github" }
     ];
 
