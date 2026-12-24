@@ -3,7 +3,7 @@
     import { SkillBoard , Navbar , Socials } from "$components";
     import { onMount } from "svelte";
     import {theme} from '$lib/stores/themeStore'
-    import { enhance } from '$app/forms';
+    import { applyAction, deserialize } from '$app/forms';
 
     function opentab(url) {
         window.open(url, '_blank');
@@ -11,7 +11,7 @@
 
     let isDark = $state(true);
     let formSubmitting = $state(false);
-    const WEB3FORMS_ACCESS_KEY = '0bc2d2b3-66d4-4a11-9397-4c1e31f4108c';
+    let recaptchaScriptPromise;
     let skills = [
         {
             category: "Front End",
@@ -97,41 +97,75 @@
         isDark = !isDark;
     }
     
-let { form } = $props();
+let { form, data } = $props();
 
-// Custom enhance callback for handling both client and server submissions
-function handleFormEnhance() {
-    return async ({ formData, action, cancel }) => {
-        formSubmitting = true;
+let submitError = $state('');
 
-        // Prepare data for Web3Forms
-        const web3FormsData = {
-            access_key: WEB3FORMS_ACCESS_KEY,
-            name: formData.get('name'),
-            email: formData.get('email'),
-            company: formData.get('company'),
-            message: formData.get('message')
-        };
+function loadRecaptcha(siteKey) {
+    if (window.grecaptcha?.execute) {
+        return Promise.resolve();
+    }
 
-        // Submit to Web3Forms (client-side)
-        try {
-            await fetch('https://api.web3forms.com/submit', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(web3FormsData)
-            });
-        } catch (err) {
-            console.error('Web3Forms error:', err);
-        }
+    if (!recaptchaScriptPromise) {
+        recaptchaScriptPromise = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = `https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(siteKey)}`;
+            script.async = true;
+            script.defer = true;
+            script.onload = resolve;
+            script.onerror = () => {
+                recaptchaScriptPromise = undefined;
+                reject(new Error('Could not load reCAPTCHA.'));
+            };
+            document.head.appendChild(script);
+        });
+    }
 
-        // Return callback to handle the server response
-        return async ({ result, update }) => {
-            formSubmitting = false;
-            await update();
-        };
-    };
+    return recaptchaScriptPromise;
+}
+
+async function getRecaptchaToken(siteKey) {
+    await loadRecaptcha(siteKey);
+
+    return new Promise((resolve, reject) => {
+        window.grecaptcha.ready(async () => {
+            try {
+                resolve(await window.grecaptcha.execute(siteKey, { action: 'contact' }));
+            } catch (error) {
+                reject(error);
+            }
+        });
+    });
+}
+
+async function handleFormSubmit(event) {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    submitError = '';
+
+    if (!data.recaptchaSiteKey) {
+        submitError = 'The contact form is not configured. Please email me directly.';
+        return;
+    }
+
+    formSubmitting = true;
+
+    try {
+        const recaptchaToken = await getRecaptchaToken(data.recaptchaSiteKey);
+        const formData = new FormData(formElement);
+        formData.append('recaptchaToken', recaptchaToken);
+        const actionRes = await fetch(formElement.action, {
+            method: 'POST',
+            headers: { 'x-sveltekit-action': 'true' },
+            body: formData
+        });
+        const result = deserialize(await actionRes.text());
+        await applyAction(result);
+    } catch {
+        submitError = 'Verification or submission failed. Please try again, or email me directly.';
+    } finally {
+        formSubmitting = false;
+    }
 }
             
 </script>
@@ -203,26 +237,38 @@ function handleFormEnhance() {
         <section id="contact" class="flex flex-col">
             <div class="self-center w-full sm:m-5 sm:p-5 flex flex-col">
                     <h3 class="dark:text-white text-green-900 font-bold text-3xl m-5">Contact Me</h3>
-                    <form method="POST" use:enhance={handleFormEnhance()} class="flex flex-col bg-green-700 dark:bg-green-950 p-6 rounded-lg shadow text-white md:w-3/4 w-full self-center">
+                    <form method="POST" onsubmit={handleFormSubmit} class="flex flex-col bg-green-700 dark:bg-green-950 p-6 rounded-lg shadow text-white md:w-3/4 w-full self-center">
+                        {#if submitError}
+                            <p role="alert" class="text-red-400 mb-3">{submitError}</p>
+                        {/if}
                         {#if form?.error}
-                            <p class="text-red-400 mb-3">I am expirencing few issues, Please try again later or email directly through <a href="mailto:elanngo.work@gmail.com" class="text-blue-400">elanngo.work@gmail.com</a></p>
+                            <p role="alert" class="text-red-400 mb-3">{form.error} Please try again or email directly through <a href="mailto:elanngo.work@gmail.com" class="text-blue-400">elanngo.work@gmail.com</a>.</p>
                         {/if}
                         {#if form?.success}
-                            <p class="text-green-300 mb-3">Mail Sent Successfully , I will contact you within 48 hours.</p>
+                            <p class="text-green-300 mb-3">Message sent successfully. I will contact you within 48 hours.</p>
                         {:else}
+                            <input type="text" name="botcheck" tabindex="-1" autocomplete="off" style="display:none" />
+
                             <label for="name" class="mb-2 font-bold text-xl">Name</label>
-                            <input id="name" type="text" name="name" required class="mb-4 p-2 rounded-lg text-black dark:text-black dark:bg-gray-300 bg-white" />
+                            <input id="name" type="text" name="name" maxlength="100" required class="mb-4 p-2 rounded-lg text-black dark:text-black dark:bg-gray-300 bg-white" />
                             
                             <label for="email" class="mb-2 font-bold text-xl">Email</label>
-                            <input id="email" type="email" name="email" required class="mb-4 p-2 rounded-lg text-black dark:text-black dark:bg-gray-300 bg-white" />
+                            <input id="email" type="email" name="email" maxlength="254" required class="mb-4 p-2 rounded-lg text-black dark:text-black dark:bg-gray-300 bg-white" />
                             
                             <label for="company" class="mb-2 font-bold text-xl">Company</label>
-                            <input id="company" type="text" name="company" class="mb-4 p-2 rounded-lg text-black dark:text-black dark:bg-gray-300 bg-white" />
+                            <input id="company" type="text" name="company" maxlength="120" class="mb-4 p-2 rounded-lg text-black dark:text-black dark:bg-gray-300 bg-white" />
                             
                             <label for="message" class="mb-2 font-bold text-xl">Message</label>
-                            <textarea id="message" name="message" required rows="3" class="mb-4 p-2 rounded-lg text-black dark:text-black dark:bg-gray-300 bg-white"></textarea>
+                            <textarea id="message" name="message" maxlength="2000" required rows="3" class="mb-4 p-2 rounded-lg text-black dark:text-black dark:bg-gray-300 bg-white"></textarea>
                             <input type="submit" value={formSubmitting ? "Sending..." : "Send"} disabled={formSubmitting} class="w-48 p-2 bg-blue-700 text-white hover:bg-blue-800 transition hover:-translate-y-1.5 hover:scale-110 rounded-xl text-xl cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" />
                         {/if}
+                        <p class="mt-4 text-sm">
+                            Protected by reCAPTCHA. Google’s
+                            <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer" class="underline">Privacy Policy</a>
+                            and
+                            <a href="https://policies.google.com/terms" target="_blank" rel="noreferrer" class="underline">Terms of Service</a>
+                            apply.
+                        </p>
                     </form>
                 </div>
             </section>
